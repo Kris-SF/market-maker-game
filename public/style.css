@@ -1,96 +1,61 @@
 /* ===========================================================================
    MARKET MAKER — by Moontower
-   Moontower indigo, sharpened. The palette is unchanged from the terminal
-   build — same accent, same reserved maroon, same semantic green and red — but
-   the surface it sits on now has depth. Three real levels: the page, the panel,
-   and the one card you are being asked to act on, which is genuinely raised off
-   the page rather than outlined on it.
+   Styled with the Moontower Money kit (mm/mm.css, copied from the site). The
+   kit owns every colour, the fonts and the two switches on <html>:
+     th-dark (Graphite) / th-light (Paper white), and bear (oxblood) / bull
+     (emerald), which set --acc.
+   This file never names a colour of its own. The game's older token names
+   below are aliases for kit variables, so both switches restyle the whole
+   game at once.
 
-   Three typefaces, each with a job. Lexend names things, Inter says things,
-   JetBrains Mono counts things. Every figure is mono, tabular, and tracked in
-   at display size, which is what monospace needs to stop reading as a string of
-   characters and start reading as a number.
+   Lexend names things, Inter says things, JetBrains Mono labels things, and
+   Orbitron is kept for the glowing readouts (.readout) and nothing else.
    =========================================================================== */
 
-/* Variable fonts, self-hosted — one file per family covers every weight used,
-   and nothing on this page reaches for a CDN. */
-@font-face {
-  font-family: "Inter";
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url("/fonts/inter.woff2") format("woff2");
-}
-@font-face {
-  font-family: "JetBrains Mono";
-  font-style: normal;
-  font-weight: 400 800;
-  font-display: swap;
-  src: url("/fonts/jetbrains-mono.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Lexend";
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url("/fonts/lexend.woff2") format("woff2");
-}
+html {
+  /* Surfaces: the page, a card, and the one thing raised off it. */
+  --l1: var(--card);
+  --l2: var(--card2);
+  --l3: var(--card2);
+  --bg-panel: var(--card);
+  --bg-row: var(--card2);
+  --bg-row-alt: var(--card);
 
-:root {
-  /* The three levels. Nothing on screen sits between them. */
-  --bg: #06070C;
-  --l1: #0B0D16;
-  --l2: #11141F;
-  --l3: #171B29;
+  /* The mode colour. Bear is oxblood, bull is emerald. */
+  --accent: var(--acc);
+  --accent-bright: var(--acc);
+  --accent-deep: var(--acc-soft);
+  --accent-glow: var(--acc-soft);
+  --on-accent: #fff;
 
-  /* Kept under their old names — the panel and row surfaces are now levels. */
-  --bg-panel: var(--l1);
-  --bg-row: var(--l3);
-  --bg-row-alt: var(--l1);
+  --accent-dim: var(--muted);   /* every small-caps label */
+  --grey: var(--text2);         /* secondary prose */
+  --grey-dark: var(--faint);    /* disabled and placeholder only */
 
-  /* Moontower purple, and the room around it. */
-  --accent: #5863F8;
-  --accent-bright: #838CFF;
-  --accent-deep: #232866;
-  --accent-glow: rgba(88, 99, 248, 0.16);
-  --on-accent: #FFFFFF;
+  /* Owed or waiting: a highlight, so gold. */
+  --maroon: var(--gold);
 
-  /* Raising the surfaces raises the floor these have to clear. Measured against
-     the *lightest* surface they ever sit on (--l3), not against black, which is
-     the easy case: label 5.2:1, secondary 6.2:1, tertiary 4.8:1 — all past the
-     4.5 needed at these sizes. The old #6B74D8 was 5.1:1 on black but only
-     4.2:1 on a raised card, which is exactly the failure that measuring rather
-     than eyeballing was meant to catch. */
-  --accent-dim: #7C85E4;   /* every small-caps label */
-  --grey: #949BB0;         /* secondary prose */
-  --faint: #7F87A0;        /* tertiary: sub-labels, notes */
-  --grey-dark: #2A3040;    /* disabled and placeholder only — never information */
+  /* Gain and loss come from the kit; a BIG move is a highlight, so gold. */
+  --up: var(--good);
+  --down: var(--bad);
+  --cyan: var(--gold);
 
-  /* Reserved, per brand, for what is missing or owed. */
-  --maroon: #C77F95;
+  --white: var(--ink);
 
-  /* Semantic, and deliberately not the accent: profit and loss must stay
-     unambiguous even on a screen that is otherwise entirely indigo. */
-  --up: #35D07F;
-  --down: #FF5E5B;
-  --cyan: #63C7FF;
-
-  --white: #F2F4F8;
-
-  --rule: rgba(255, 255, 255, 0.07);
-  --rule-bright: rgba(255, 255, 255, 0.11);
+  --rule: var(--border);
+  --rule-bright: var(--btnborder);
+  --ring: var(--border);
+  --ring-hi: var(--btnborder);
 
   --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --disp: "Lexend", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --readout: Orbitron, "JetBrains Mono", monospace;
 
   --gap: 8px;
-  --r: 12px;
+  --r: 6px;
 
-  /* One raised surface, defined once: an inner highlight along the top edge and
-     a long soft shadow beneath. This is most of the difference between a screen
-     that is styled and one that is designed. */
-  --lift: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 40px -24px rgba(0, 0, 0, 0.9);
+  --lift: 0 6px 18px -10px var(--shadow);
 }
 
 * { box-sizing: border-box; }
@@ -154,7 +119,7 @@ a { color: var(--accent-bright); }
   padding: 12px 16px;
   font-size: 12px;
   color: var(--grey);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 3.5%, transparent), transparent);
   border-bottom: 1px solid var(--rule);
   flex-wrap: wrap;
 }
@@ -167,8 +132,8 @@ a { color: var(--accent-bright); }
   padding: 3px 10px;
   border-radius: 999px;
 }
-.topbar .chip.live { background: rgba(53, 208, 127, 0.14); color: var(--up); }
-.topbar .chip.off  { background: rgba(255, 94, 91, 0.14); color: var(--down); }
+.topbar .chip.live { background: color-mix(in srgb, var(--good) 14%, transparent); color: var(--up); }
+.topbar .chip.off  { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--down); }
 .topbar .phase { text-transform: uppercase; letter-spacing: 0.1em; font-size: 11px; }
 
 /* The brand, and only the brand. The game is title case because it is a proper
@@ -178,7 +143,7 @@ a { color: var(--accent-bright); }
   font-weight: 600;
   font-size: 16px;
   letter-spacing: -0.01em;
-  color: #fff;
+  color: var(--ink);
 }
 .topbar .by {
   font-family: var(--mono);
@@ -220,9 +185,9 @@ a { color: var(--accent-bright); }
   font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: #fff;
+  color: var(--ink);
   padding: 11px 14px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 3.5%, transparent), transparent);
   border-bottom: 1px solid var(--rule);
   display: flex;
   align-items: center;
@@ -255,7 +220,7 @@ th {
 }
 td {
   padding: 8px 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  border-top: 1px solid color-mix(in srgb, var(--ink) 5%, transparent);
   white-space: nowrap;
 }
 tbody tr:first-child td { border-top: none; }
@@ -274,12 +239,12 @@ button, .btn {
   background: var(--l3);
   color: var(--white);
   border: 1px solid var(--rule-bright);
-  border-radius: 10px;
+  border-radius: var(--r);
   padding: 10px 14px;
   cursor: pointer;
   transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
-button:hover:not(:disabled) { background: #1E2334; border-color: rgba(255, 255, 255, 0.16); }
+button:hover:not(:disabled) { background: var(--card2); border-color: color-mix(in srgb, var(--ink) 16%, transparent); }
 button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { color: var(--grey-dark); background: var(--l2); border-color: var(--rule); cursor: not-allowed; }
 button:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
@@ -290,30 +255,30 @@ button.primary {
   background: linear-gradient(180deg, var(--accent-bright), var(--accent));
   color: var(--on-accent);
   border: none;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 26px -12px rgba(88, 99, 248, 0.75);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 22%, transparent), 0 10px 26px -12px color-mix(in srgb, var(--acc) 75%, transparent);
   transition: transform 120ms ease, box-shadow 120ms ease;
 }
 button.primary:hover:not(:disabled) {
   background: linear-gradient(180deg, var(--accent-bright), var(--accent));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 14px 30px -12px rgba(88, 99, 248, 0.95);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 28%, transparent), 0 14px 30px -12px color-mix(in srgb, var(--acc) 95%, transparent);
 }
 button.primary:active:not(:disabled) {
   transform: translateY(1px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 18%, transparent);
 }
 button.primary:disabled { background: var(--l2); color: var(--grey-dark); box-shadow: none; }
 
-button.danger { background: transparent; color: var(--down); border-color: rgba(255, 94, 91, 0.4); }
-button.danger:hover:not(:disabled) { background: rgba(255, 94, 91, 0.14); border-color: var(--down); }
+button.danger { background: transparent; color: var(--down); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
+button.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--bad) 14%, transparent); border-color: var(--down); }
 button.ghost { background: transparent; color: var(--grey); border-color: var(--rule); }
 button.ghost:hover:not(:disabled) { background: var(--l2); color: var(--white); }
 
-button.buy  { background: transparent; color: var(--up); border-color: rgba(53, 208, 127, 0.4); }
-button.buy:hover:not(:disabled) { background: rgba(53, 208, 127, 0.14); }
-button.buy.on { background: var(--up); color: #04140A; border-color: var(--up); }
-button.sell { background: transparent; color: var(--down); border-color: rgba(255, 94, 91, 0.4); }
-button.sell:hover:not(:disabled) { background: rgba(255, 94, 91, 0.14); }
-button.sell.on { background: var(--down); color: #1A0605; border-color: var(--down); }
+button.buy  { background: transparent; color: var(--up); border-color: color-mix(in srgb, var(--good) 40%, transparent); }
+button.buy:hover:not(:disabled) { background: color-mix(in srgb, var(--good) 14%, transparent); }
+button.buy.on { background: var(--up); color: #fff; border-color: var(--up); }
+button.sell { background: transparent; color: var(--down); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
+button.sell:hover:not(:disabled) { background: color-mix(in srgb, var(--bad) 14%, transparent); }
+button.sell.on { background: var(--down); color: #fff; border-color: var(--down); }
 button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 
 button.wide { width: 100%; }
@@ -323,17 +288,17 @@ button.tiny { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em;
 input, select {
   font-family: var(--mono);
   font-size: 15px;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--shadow);
   color: var(--white);
   border: 1px solid var(--rule);
-  border-radius: 10px;
+  border-radius: var(--r);
   padding: 10px 12px;
   width: 100%;
 }
 input:focus, select:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(88, 99, 248, 0.22);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 22%, transparent);
 }
 input::placeholder { color: var(--grey-dark); }
 input:disabled, select:disabled { color: var(--grey-dark); border-color: var(--rule); }
@@ -356,8 +321,8 @@ label.field > span {
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
 
 /* Price flash on a new print */
-@keyframes flash-up   { from { background: rgba(53, 208, 127, 0.3); } to { background: transparent; } }
-@keyframes flash-down { from { background: rgba(255, 94, 91, 0.3); }  to { background: transparent; } }
+@keyframes flash-up   { from { background: color-mix(in srgb, var(--good) 30%, transparent); } to { background: transparent; } }
+@keyframes flash-down { from { background: color-mix(in srgb, var(--bad) 30%, transparent); }  to { background: transparent; } }
 .flash-up   { animation: flash-up 700ms ease-out; }
 .flash-down { animation: flash-down 700ms ease-out; }
 
@@ -387,8 +352,8 @@ label.field > span {
   font-size: 12px;
   color: var(--grey);
 }
-.pill.ready { border-color: rgba(53, 208, 127, 0.45); color: var(--up); background: rgba(53, 208, 127, 0.1); }
-.pill.late  { border-color: rgba(199, 127, 149, 0.5); color: var(--maroon); background: rgba(199, 127, 149, 0.1); }
+.pill.ready { border-color: color-mix(in srgb, var(--good) 45%, transparent); color: var(--up); background: color-mix(in srgb, var(--good) 10%, transparent); }
+.pill.late  { border-color: color-mix(in srgb, var(--gold) 50%, transparent); color: var(--maroon); background: color-mix(in srgb, var(--gold) 10%, transparent); }
 .pill.gone  { border-color: var(--rule); color: var(--grey-dark); text-decoration: line-through; }
 
 .tape {
@@ -408,7 +373,7 @@ label.field > span {
 .brand { text-align: center; margin-bottom: 30px; }
 .brand .logo {
   font-family: var(--disp);
-  font-size: 40px; font-weight: 300; letter-spacing: -0.03em; color: #fff;
+  font-size: 40px; font-weight: 300; letter-spacing: -0.03em; color: var(--ink);
 }
 .brand .by {
   font-family: var(--mono);
@@ -436,10 +401,10 @@ label.field > span {
   color: var(--accent-dim);
   text-decoration: none;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: var(--r);
 }
 .howto a:hover,
-.howto a:focus-visible { color: var(--accent-bright); background: rgba(88, 99, 248, 0.10); }
+.howto a:focus-visible { color: var(--accent-bright); background: color-mix(in srgb, var(--acc) 10%, transparent); }
 .howto .sep { color: var(--grey-dark); }
 
 /* Inside the lobby card it sits under a banner rather than under a panel, so
@@ -449,16 +414,16 @@ label.field > span {
 .code-in { font-size: 34px; text-align: center; letter-spacing: 0.28em; text-transform: uppercase; }
 
 .err {
-  border: 1px solid rgba(255, 94, 91, 0.4);
-  background: rgba(255, 94, 91, 0.1);
+  border: 1px solid color-mix(in srgb, var(--bad) 40%, transparent);
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
   color: var(--down);
-  border-radius: 10px; padding: 10px 12px; font-size: 13px;
+  border-radius: var(--r); padding: 10px 12px; font-size: 13px;
 }
 .ok {
-  border: 1px solid rgba(53, 208, 127, 0.4);
-  background: rgba(53, 208, 127, 0.1);
+  border: 1px solid color-mix(in srgb, var(--good) 40%, transparent);
+  background: color-mix(in srgb, var(--good) 10%, transparent);
   color: var(--up);
-  border-radius: 10px; padding: 10px 12px; font-size: 13px;
+  border-radius: var(--r); padding: 10px 12px; font-size: 13px;
 }
 
 /* A waiting state is a slow pulse, not a terminal cursor. */
@@ -471,9 +436,9 @@ label.field > span {
   animation: pulse-dot 2.4s ease-out infinite;
 }
 @keyframes pulse-dot {
-  0%   { box-shadow: 0 0 0 0 rgba(131, 140, 255, 0.55); }
-  70%  { box-shadow: 0 0 0 9px rgba(131, 140, 255, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(131, 140, 255, 0); }
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--acc) 55%, transparent); }
+  70%  { box-shadow: 0 0 0 9px color-mix(in srgb, var(--acc) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--acc) 0%, transparent); }
 }
 
 .banner {
@@ -482,14 +447,14 @@ label.field > span {
   text-align: center;
   font-family: var(--disp);
   font-weight: 600; font-size: 15px; letter-spacing: -0.01em;
-  color: #fff;
+  color: var(--ink);
   background: radial-gradient(120% 180% at 0% 50%,
-    rgba(88, 99, 248, 0.55), rgba(88, 99, 248, 0.14) 60%, transparent);
-  border: 1px solid rgba(88, 99, 248, 0.42);
+    color-mix(in srgb, var(--acc) 55%, transparent), color-mix(in srgb, var(--acc) 14%, transparent) 60%, transparent);
+  border: 1px solid color-mix(in srgb, var(--acc) 42%, transparent);
 }
 .banner.wait { background: var(--l2); border-color: var(--rule); color: var(--grey); }
 
-@media print { body { background: #fff; color: #000; } }
+@media print { body { background: #fff; color: var(--ink); } }
 
 /* ===========================================================================
    THE PLAYER SCREEN AND THE BIG BOARD
@@ -526,7 +491,7 @@ label.field > span {
 .n-strip {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
   padding: 16px 16px 15px;
-  background: linear-gradient(180deg, rgba(88, 99, 248, 0.05), transparent 70%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 5%, transparent), transparent 70%);
 }
 .n-strip .n-v { font-size: 24px; font-weight: 500; line-height: 1.2; }
 
@@ -548,7 +513,7 @@ label.field > span {
 .n-act {
   margin: 14px;
   padding: 16px;
-  border-radius: 14px;
+  border-radius: var(--r);
   background: var(--l2);
   border: 1px solid var(--rule-bright);
   box-shadow: var(--lift);
@@ -561,7 +526,7 @@ label.field > span {
    the secondary choice is set smaller so it does not compete. */
 .n-seg {
   display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px;
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--shadow);
   border: 1px solid var(--rule);
   border-radius: 999px;
   margin-bottom: 10px;
@@ -573,16 +538,16 @@ label.field > span {
   border: none; border-radius: 999px; padding: 10px 0;
 }
 .n-seg.mode button { font-size: 13px; padding: 7px 0; font-weight: 500; }
-.n-seg button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.05); color: var(--white); border: none; }
+.n-seg button:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--white); border: none; }
 .n-seg button.on { background: var(--accent); color: var(--on-accent); }
-.n-seg button.on.buy  { background: var(--up);   color: #04140A; }
-.n-seg button.on.sell { background: var(--down); color: #1A0605; }
+.n-seg button.on.buy  { background: var(--up);   color: #fff; }
+.n-seg button.on.sell { background: var(--down); color: #fff; }
 /* :hover:not(:disabled) out-specifies a bare .on, so hovering the segment you
    have already chosen used to wash it grey — the selected state disappearing
    under the cursor that selected it. Restated at hover specificity. */
 .n-seg button.on:hover:not(:disabled) { background: var(--accent); color: var(--on-accent); }
-.n-seg button.on.buy:hover:not(:disabled)  { background: var(--up);   color: #04140A; }
-.n-seg button.on.sell:hover:not(:disabled) { background: var(--down); color: #1A0605; }
+.n-seg button.on.buy:hover:not(:disabled)  { background: var(--up);   color: #fff; }
+.n-seg button.on.sell:hover:not(:disabled) { background: var(--down); color: #fff; }
 
 .n-qty {
   font-size: 40px; font-weight: 500; text-align: right;
@@ -630,7 +595,7 @@ label.field > span {
 .n-card {
   background: var(--l3);
   border: 1px solid var(--rule);
-  border-radius: 10px;
+  border-radius: var(--r);
   text-align: center;
   padding: 8px 5px;
 }
@@ -665,7 +630,7 @@ label.field > span {
 .n-top {
   display: grid; grid-template-columns: auto 1fr auto;
   align-items: center;
-  background: linear-gradient(180deg, rgba(88, 99, 248, 0.05), transparent 70%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 5%, transparent), transparent 70%);
   border-block: 1px solid var(--rule);
 }
 .n-mark { padding: 16px 22px; border-right: 1px solid var(--rule); }
@@ -673,14 +638,14 @@ label.field > span {
 .n-mark .m {
   font-family: var(--mono);
   font-size: 68px; font-weight: 500; line-height: 0.9;
-  letter-spacing: -0.04em; color: #fff;
+  letter-spacing: -0.04em; color: var(--ink);
 }
 .n-mark .d { font-family: var(--mono); font-size: 20px; font-weight: 500; margin-top: 6px; }
 .n-print {
   padding: 16px 22px; border-left: 1px solid var(--rule);
   text-align: right; min-width: 150px;
 }
-.n-print .p { font-family: var(--mono); font-size: 42px; font-weight: 500; line-height: 1; color: #fff; }
+.n-print .p { font-family: var(--mono); font-size: 42px; font-weight: 500; line-height: 1; color: var(--ink); }
 .n-top .ladder { border: none; }
 
 .n-cols { display: grid; grid-template-columns: 1.1fr 0.9fr; }
@@ -690,7 +655,7 @@ label.field > span {
 .n-host .row { gap: 8px; }
 
 .n-lobby { text-align: center; padding: 26px 0 20px; border-bottom: 1px solid var(--rule); }
-.n-code { font-size: 56px; font-weight: 500; letter-spacing: 0.24em; color: #fff; }
+.n-code { font-size: 56px; font-weight: 500; letter-spacing: 0.24em; color: var(--ink); }
 .n-seats { margin-top: 16px; display: flex; justify-content: center; }
 
 .n-foot {
@@ -742,7 +707,7 @@ label.field > span {
 .n-die.next {
   border-color: var(--accent);
   background: var(--l3);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 3px rgba(88, 99, 248, 0.16);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent), 0 0 0 3px color-mix(in srgb, var(--acc) 16%, transparent);
 }
 .n-die.rolling .n-pip { animation: tumble 90ms steps(1) infinite; color: var(--accent-bright); }
 
@@ -770,8 +735,8 @@ label.field > span {
 .n-die-verdict.down { color: var(--down); }
 .n-die-verdict.cyan { color: var(--cyan); }
 .n-die-verdict.dim  { color: var(--grey); }
-.n-die.up   { border-color: rgba(53, 208, 127, 0.45); }
-.n-die.down { border-color: rgba(255, 94, 91, 0.45); }
+.n-die.up   { border-color: color-mix(in srgb, var(--good) 45%, transparent); }
+.n-die.down { border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
 
 .n-outcome {
   display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
@@ -789,7 +754,7 @@ label.field > span {
    line, where a left border reads as a stray tick floating in space. */
 .n-outcome .n-yours {
   font-family: var(--mono); font-weight: 500; letter-spacing: -0.028em;
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
   border-radius: 999px;
   padding: 2px 11px;
 }
@@ -808,10 +773,10 @@ label.field > span {
   border-radius: var(--r);
   display: flex; justify-content: space-between; align-items: center; gap: 10px;
   font-weight: 600; font-size: 15px; letter-spacing: -0.01em;
-  color: #fff;
+  color: var(--ink);
   background: radial-gradient(120% 180% at 0% 50%,
-    rgba(88, 99, 248, 0.55), rgba(88, 99, 248, 0.14) 60%, transparent);
-  border: 1px solid rgba(88, 99, 248, 0.42);
+    color-mix(in srgb, var(--acc) 55%, transparent), color-mix(in srgb, var(--acc) 14%, transparent) 60%, transparent);
+  border: 1px solid color-mix(in srgb, var(--acc) 42%, transparent);
   animation: cta-in 260ms ease-out;
 }
 @keyframes cta-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; } }
@@ -864,7 +829,7 @@ label.field > span {
 /* The expiry currently on the block is the one thing lit. */
 .o-table.live {
   background: var(--l2);
-  border-color: rgba(88, 99, 248, 0.42);
+  border-color: color-mix(in srgb, var(--acc) 42%, transparent);
   box-shadow: var(--lift);
 }
 .o-cap {
@@ -884,7 +849,7 @@ label.field > span {
 
 .o-montage { font-size: 13px; }
 .o-montage th { padding: 6px 10px; font-size: 9px; }
-.o-montage td { padding: 5px 10px; border-top: 1px solid rgba(255, 255, 255, 0.04); }
+.o-montage td { padding: 5px 10px; border-top: 1px solid color-mix(in srgb, var(--ink) 4%, transparent); }
 .o-montage .o-kinds th {
   text-align: center; color: var(--faint); letter-spacing: 0.16em;
   border-bottom: 1px solid var(--ring);
@@ -895,7 +860,7 @@ label.field > span {
   text-align: center !important;
   font-family: var(--mono); font-weight: 600;
   color: var(--white);
-  background: rgba(255, 255, 255, 0.03);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
   border-inline: 1px solid var(--ring);
 }
 .o-montage tr.o-atm td { background: var(--accent-glow); }
@@ -912,7 +877,7 @@ label.field > span {
 .o-quote {
   background: var(--l3);
   border: 1px solid var(--ring);
-  border-radius: 10px;
+  border-radius: var(--r);
   padding: 10px;
   margin-bottom: 8px;
 }
@@ -923,7 +888,7 @@ label.field > span {
 }
 .o-quote-cap .spacer { margin-left: auto; }
 .o-quote-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
-.o-quote-grid input { font-size: 14px; padding: 8px 9px; text-align: right; border-radius: 8px; }
+.o-quote-grid input { font-size: 14px; padding: 8px 9px; text-align: right; border-radius: var(--r); }
 .o-quote-grid input::placeholder { font-size: 11px; letter-spacing: 0.06em; }
 
 .o-setup { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); align-items: end; }
@@ -935,16 +900,16 @@ label.field > span {
 .o-quote-grid { align-items: stretch; }
 .o-size {
   color: var(--white);
-  font-size: 14px; padding: 8px 9px; text-align: right; border-radius: 8px;
+  font-size: 14px; padding: 8px 9px; text-align: right; border-radius: var(--r);
 }
 .o-money {
   display: flex; align-items: center; gap: 1px;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--shadow);
   border: 1px solid var(--ring);
-  border-radius: 8px;
+  border-radius: var(--r);
   padding-left: 8px;
 }
-.o-money:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(88, 99, 248, 0.22); }
+.o-money:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 22%, transparent); }
 .o-money .o-cur { font-size: 13px; }
 .o-money input {
   background: none; border: none; box-shadow: none;
@@ -953,8 +918,8 @@ label.field > span {
 .o-money input:focus { box-shadow: none; }
 .o-money.bid, .o-money.bid .o-cur, .o-money.bid input { color: var(--up); }
 .o-money.ask, .o-money.ask .o-cur, .o-money.ask input { color: var(--down); }
-.o-money.bid { border-color: rgba(53, 208, 127, 0.3); }
-.o-money.ask { border-color: rgba(255, 94, 91, 0.3); }
+.o-money.bid { border-color: color-mix(in srgb, var(--good) 30%, transparent); }
+.o-money.ask { border-color: color-mix(in srgb, var(--bad) 30%, transparent); }
 
 /* Named once at the top of the block, not repeated under every contract. */
 .o-quote-legend {
@@ -974,8 +939,8 @@ label.field > span {
   letter-spacing: 0.12em; text-transform: uppercase;
   padding: 2px 7px; border-radius: 5px;
 }
-.o-kind.call { background: rgba(53, 208, 127, 0.15); color: var(--up); }
-.o-kind.put  { background: rgba(255, 94, 91, 0.15); color: var(--down); }
+.o-kind.call { background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--up); }
+.o-kind.put  { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--down); }
 
 .o-name {
   font-family: var(--mono); font-size: 14px; font-weight: 500;
@@ -990,8 +955,8 @@ label.field > span {
   letter-spacing: 0.12em; text-transform: uppercase;
   padding: 4px 10px; border-radius: 999px; white-space: nowrap;
 }
-.o-flag.buy     { background: var(--up);   color: #04140A; }
-.o-flag.sell    { background: var(--down); color: #1A0605; }
+.o-flag.buy     { background: var(--up);   color: #fff; }
+.o-flag.sell    { background: var(--down); color: #fff; }
 .o-flag.unknown { background: var(--accent-glow); color: var(--accent-bright); }
 
 .o-contract { white-space: nowrap; }
@@ -1023,7 +988,7 @@ label.field > span {
 .o-gate {
   display: flex; flex-direction: column; align-items: center; gap: 1px;
   min-width: 34px; padding: 5px 6px;
-  border-radius: 8px; background: var(--l2); border: 1px solid var(--ring);
+  border-radius: var(--r); background: var(--l2); border: 1px solid var(--ring);
   font-family: var(--mono); font-size: 14px; font-weight: 500; color: var(--white);
 }
 .o-gate i {
@@ -1043,9 +1008,9 @@ label.field > span {
   font-family: var(--disp); font-size: 12px; font-weight: 600;
   padding: 4px 11px; border-radius: 999px;
   background: transparent; color: var(--accent-bright);
-  border: 1px solid rgba(88, 99, 248, 0.45);
+  border: 1px solid color-mix(in srgb, var(--acc) 45%, transparent);
 }
-.topbar .tb-btn:hover:not(:disabled) { background: var(--accent-glow); color: #fff; }
+.topbar .tb-btn:hover:not(:disabled) { background: var(--accent-glow); color: var(--ink); }
 .topbar .tb-btn.on,
 .topbar .tb-btn.on:hover:not(:disabled) { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 
@@ -1055,8 +1020,8 @@ label.field > span {
   font-family: var(--mono); font-size: 9px; font-weight: 500;
   letter-spacing: 0.14em; text-transform: uppercase;
   padding: 1px 6px; border-radius: 4px; margin-left: 5px; vertical-align: 1px;
-  background: rgba(99, 199, 255, 0.12); color: var(--cyan);
-  border: 1px solid rgba(99, 199, 255, 0.28);
+  background: color-mix(in srgb, var(--gold) 12%, transparent); color: var(--cyan);
+  border: 1px solid color-mix(in srgb, var(--gold) 28%, transparent);
 }
 
 /* --- the default size ------------------------------------------------------- */
@@ -1064,7 +1029,7 @@ label.field > span {
 .o-default {
   display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
   margin: 0 0 10px; padding: 8px 10px;
-  background: var(--l1); border: 1px solid var(--ring); border-radius: 8px;
+  background: var(--l1); border: 1px solid var(--ring); border-radius: var(--r);
   font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em;
   text-transform: uppercase; color: var(--accent-dim);
 }
@@ -1097,7 +1062,7 @@ table.o-pos { width: auto; margin: 0 auto; font-size: 14px; }
 .o-pos td.o-none { text-align: center; }
 .o-pos tr.o-foot td {
   border-top: 1px solid var(--ring-hi);
-  background: rgba(255, 255, 255, 0.025);
+  background: color-mix(in srgb, var(--ink) 2.5%, transparent);
   font-size: 12px;
 }
 .o-books { display: grid; gap: 10px; padding: 0 14px; }
@@ -1107,7 +1072,7 @@ table.o-pos { width: auto; margin: 0 auto; font-size: 14px; }
 /* --- the tape --------------------------------------------------------------- */
 
 .o-tape { margin: 0 14px 10px; background: var(--l1); border: 1px solid var(--ring); border-radius: var(--r); overflow: hidden; }
-.o-tape.live { border-color: rgba(88, 99, 248, 0.42); background: var(--l2); }
+.o-tape.live { border-color: color-mix(in srgb, var(--acc) 42%, transparent); background: var(--l2); }
 .o-tape table { font-size: 13px; }
 .o-tape td { padding: 6px 10px; white-space: nowrap; }
 .o-house {
@@ -1119,7 +1084,7 @@ table.o-pos { width: auto; margin: 0 auto; font-size: 14px; }
 .o-tape .tiny { font-size: 10px; }
 
 /* An exercised fill is delivery, not a decision. */
-tbody tr.exercised td { background: rgba(99, 199, 255, 0.05); }
+tbody tr.exercised td { background: color-mix(in srgb, var(--gold) 5%, transparent); }
 tbody tr.exercised td:first-child { box-shadow: inset 2px 0 0 var(--cyan); }
 
 /* A round with nothing to auction. */
@@ -1162,12 +1127,12 @@ tbody tr.exercised td:first-child { box-shadow: inset 2px 0 0 var(--cyan); }
 }
 
 /* A footer row on the by-contract table, same register as the montage's. */
-.o-detail-cap + .scroll-x tr.o-foot td { border-top: 1px solid var(--ring-hi); background: rgba(255, 255, 255, 0.025); }
+.o-detail-cap + .scroll-x tr.o-foot td { border-top: 1px solid var(--ring-hi); background: color-mix(in srgb, var(--ink) 2.5%, transparent); }
 .o-tape td .tiny { line-height: 1.2; }
 
 /* The 0DTE row of the picker: the same chips, one step quieter. */
 .o-zero { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--rule); }
-.o-zero .o-chip.on, .o-zero .o-chip.on:hover:not(:disabled) { background: var(--cyan); border-color: var(--cyan); color: #04202c; }
+.o-zero .o-chip.on, .o-zero .o-chip.on:hover:not(:disabled) { background: var(--cyan); border-color: var(--cyan); color: var(--ink); }
 
 /* The expired table's round filter: the picker's chips, a size down, on the
    caption line. */
@@ -1191,8 +1156,8 @@ tbody tr.exercised td:first-child { box-shadow: inset 2px 0 0 var(--cyan); }
 /* Where you already stand, on the quote ticket. */
 .o-netband {
   display: flex; justify-content: space-between; align-items: baseline;
-  padding: 10px 12px; margin-bottom: 8px; border-radius: 8px;
-  background: var(--accent-glow); border: 1px solid rgba(88, 99, 248, 0.3);
+  padding: 10px 12px; margin-bottom: 8px; border-radius: var(--r);
+  background: var(--accent-glow); border: 1px solid color-mix(in srgb, var(--acc) 30%, transparent);
   font-size: 13px; color: var(--grey);
 }
 .o-netband b { font-family: var(--mono); font-size: 17px; font-weight: 700; }
@@ -1202,8 +1167,8 @@ tbody tr.exercised td:first-child { box-shadow: inset 2px 0 0 var(--cyan); }
 
 /* The dice bar, previewed while you pick cards. */
 .n-preview {
-  margin: 0 0 14px; padding: 12px 14px; border-radius: 12px;
-  background: var(--l1); border: 1px solid rgba(88, 99, 248, 0.42);
+  margin: 0 0 14px; padding: 12px 14px; border-radius: var(--r);
+  background: var(--l1); border: 1px solid color-mix(in srgb, var(--acc) 42%, transparent);
   display: flex; flex-direction: column; gap: 10px;
 }
 .n-preview .n-note { margin: 0; }
@@ -1225,7 +1190,7 @@ tbody tr.exercised td:first-child { box-shadow: inset 2px 0 0 var(--cyan); }
 .n-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 14px 0; }
 .n-step {
   display: flex; flex-direction: column; gap: 2px; min-width: 64px;
-  padding: 8px 10px; border-radius: 10px; background: var(--l2); border: 1px solid var(--rule);
+  padding: 8px 10px; border-radius: var(--r); background: var(--l2); border: 1px solid var(--rule);
 }
 .n-step .l { font-size: 11px; color: var(--grey); white-space: nowrap; }
 .n-step b { font-family: var(--mono); font-size: 18px; font-weight: 700; }
@@ -1233,11 +1198,11 @@ tbody tr.exercised td:first-child { box-shadow: inset 2px 0 0 var(--cyan); }
 .n-step.up b { color: var(--up); }
 .n-step.down b { color: var(--down); }
 .n-step.accent b { color: var(--accent-bright); }
-.n-step.print { background: rgba(88, 99, 248, 0.22); border: 2px solid var(--accent); box-shadow: 0 0 0 4px var(--accent-glow); }
+.n-step.print { background: color-mix(in srgb, var(--acc) 22%, transparent); border: 2px solid var(--accent); box-shadow: 0 0 0 4px var(--accent-glow); }
 .n-op { font-family: var(--mono); color: var(--grey-dark); font-size: 16px; }
 .n-flow-note { padding: 6px 14px 10px; font-size: 12px; color: var(--faint); }
 .n-steps.big { gap: 10px; padding: 16px 20px 0; }
-.n-steps.big .n-step { min-width: 104px; padding: 12px 14px; border-radius: 14px; }
+.n-steps.big .n-step { min-width: 104px; padding: 12px 14px; border-radius: var(--r); }
 .n-steps.big .n-step .l { font-size: 13px; }
 .n-steps.big .n-step b { font-size: 30px; }
 .n-steps.big .n-step .s { font-size: 12px; }
@@ -1246,8 +1211,8 @@ tbody tr.exercised td:first-child { box-shadow: inset 2px 0 0 var(--cyan); }
 
 /* An expiry, told as what it did to you. White is expiry's colour. */
 .n-expiry {
-  margin: 0 0 12px; padding: 14px; border-radius: 14px; background: var(--l1);
-  border: 1px solid rgba(242, 244, 248, 0.45); display: flex; flex-direction: column; gap: 8px;
+  margin: 0 0 12px; padding: 14px; border-radius: var(--r); background: var(--l1);
+  border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent); display: flex; flex-direction: column; gap: 8px;
 }
 .n-exp-head { display: flex; flex-direction: column; gap: 2px; }
 .n-exp-head .t { font-family: var(--disp); font-size: 18px; font-weight: 600; }
@@ -1255,10 +1220,10 @@ tbody tr.exercised td:first-child { box-shadow: inset 2px 0 0 var(--cyan); }
 .n-exp-head .dim { font-size: 12px; }
 .n-exp-line {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px;
-  padding: 9px 12px; border-radius: 10px; background: var(--l2); border: 1px solid var(--rule);
+  padding: 9px 12px; border-radius: var(--r); background: var(--l2); border: 1px solid var(--rule);
   font-size: 13px;
 }
-.n-exp-line.into { border-color: rgba(242, 244, 248, 0.35); }
+.n-exp-line.into { border-color: color-mix(in srgb, var(--ink) 35%, transparent); }
 .n-exp-line b { font-family: var(--mono); font-size: 15px; }
 .n-exp-line .r { text-align: right; font-size: 11px; }
 .n-exp-to { color: var(--white); }
@@ -1271,13 +1236,13 @@ tbody tr.exercised td:first-child { box-shadow: inset 2px 0 0 var(--cyan); }
 .n-recap-key { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--grey); }
 .n-recap-key .seg { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .seg.dir { background: var(--accent-bright); }
-.seg.tv { background: #B9A6FF; }
+.seg.tv { background: var(--gold); }
 .n-recap-row { display: grid; grid-template-columns: minmax(90px, 140px) 86px minmax(0, 1fr); gap: 12px; align-items: center; }
 .n-recap-row .nm { font-family: var(--disp); font-weight: 600; font-size: 15px; }
 .n-recap-row > b { font-family: var(--mono); font-size: 18px; text-align: right; }
 .n-recap-row .bars { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .n-recap-row .track { position: relative; height: 24px; }
-.n-recap-row .track .zero { position: absolute; top: -4px; bottom: -4px; width: 2px; background: rgba(255, 255, 255, 0.25); }
+.n-recap-row .track .zero { position: absolute; top: -4px; bottom: -4px; width: 2px; background: color-mix(in srgb, var(--ink) 25%, transparent); }
 .n-recap-row .track .seg {
   position: absolute; top: 0; height: 24px; border-radius: 4px; border: 1px solid var(--bg);
   display: flex; align-items: center; justify-content: center;
@@ -1297,18 +1262,18 @@ tbody tr.exercised td:first-child { box-shadow: inset 2px 0 0 var(--cyan); }
 .n-recap-wall h2 b { font-family: var(--mono); }
 .n-recap-mine { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
 .n-recap-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.n-recap-sum > div { background: var(--l2); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; }
+.n-recap-sum > div { background: var(--l2); border-radius: var(--r); padding: 12px; display: flex; flex-direction: column; }
 .n-recap-sum b { font-family: var(--mono); font-size: 24px; }
 .n-recap-said { margin: 0; font-size: 14px; color: var(--white); }
 .n-recap-tbl .grp th { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; text-align: center; }
-.n-recap-tbl .grp .dir { color: var(--accent-bright); border-bottom: 1px solid rgba(131, 140, 255, 0.4); }
-.n-recap-tbl .grp .tv { color: #B9A6FF; text-align: right; }
-.n-recap-tbl tfoot td { font-weight: 700; border-top: 1px solid rgba(255, 255, 255, 0.2); }
+.n-recap-tbl .grp .dir { color: var(--accent-bright); border-bottom: 1px solid color-mix(in srgb, var(--acc) 40%, transparent); }
+.n-recap-tbl .grp .tv { color: var(--gold); text-align: right; }
+.n-recap-tbl tfoot td { font-weight: 700; border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); }
 
 /* The lobby on the wall: scan, or type the code. */
 .n-lobby { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 32px; align-items: center; text-align: left; padding: 28px 24px; }
 .n-join { display: flex; align-items: center; gap: 28px; }
-.n-qr { width: 200px; height: 200px; border-radius: 14px; flex: none; }
+.n-qr { width: 200px; height: 200px; border-radius: var(--r); flex: none; }
 .n-join-txt { display: flex; flex-direction: column; gap: 4px; }
 .n-url { font-family: var(--mono); font-size: 16px; color: var(--grey); }
 .n-lobby .n-code { font-size: 84px; line-height: 1; letter-spacing: 0.12em; }
@@ -1337,3 +1302,123 @@ tbody tr.exercised td:first-child { box-shadow: inset 2px 0 0 var(--cyan); }
 .n-recap-tbl th:first-child, .n-recap-tbl td:first-child { width: auto; white-space: normal; }
 .n-recap-tbl th:not(:first-child), .n-recap-tbl td:not(:first-child) { width: 68px; }
 .n-recap-tbl td .tiny { white-space: normal; }
+
+/* ===========================================================================
+   MOONTOWER MONEY KIT, IN PLACE
+   The game's own components, set to the kit's: the band header with the A1
+   wordmark, .btn buttons, Orbitron readouts, the amp switch for two-way
+   choices, and LED lamps for status. Everything here is a kit variable.
+   =========================================================================== */
+
+body { font-size: 15px; }
+
+/* Lexend names things, in the kit's light weights. */
+h1, h2, h3, .n-cta, .banner, .panel > header, .n-die-verdict, .n-exp-head .t,
+.n-recap-wall h2, .n-recap-row .nm, .n-avatar span, .n-winner, .n-done {
+  font-family: var(--disp); font-weight: 400; letter-spacing: -0.01em;
+}
+
+/* --- The bar: a slim band with the wordmark, like the site's header ------- */
+.topbar {
+  background-color: var(--band);
+  background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.03) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(-45deg, rgba(255,255,255,.03) 0 1px, transparent 1px 6px);
+  color: #b8b2a8; border-bottom: 0; padding: 8px 16px; gap: 14px; min-height: 56px;
+}
+.topbar .brandmark { display: flex; align-items: center; text-decoration: none; }
+.topbar .wordmark { height: 22px; width: 191px; }
+.topbar .game {
+  font: 300 18px Lexend, sans-serif; color: #ECE8E1; letter-spacing: -0.01em;
+  padding-left: 14px; border-left: 1px solid #3c3934;
+}
+.topbar .chip { background: rgba(255,255,255,.06); color: #ECE8E1; border-radius: 3px; letter-spacing: .12em; }
+.topbar .phase { font-family: var(--mono); color: #8f897f; }
+.topbar .conn {
+  display: inline-flex; align-items: center; gap: 7px;
+  font: 500 10.5px 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; color: #b8b2a8;
+}
+.topbar .switches { display: flex; gap: 14px; }
+.topbar .toggle { color: #8f897f; min-height: 40px; }
+.topbar .toggle .lbl.on { color: #ECE8E1; }
+.topbar .tb-btn {
+  font: 500 13px Inter, sans-serif; min-height: 34px; padding: 6px 12px; border-radius: 4px;
+  background: none; color: #ECE8E1; border: 1px solid #6a655d;
+}
+.topbar .tb-btn:hover:not(:disabled), .topbar .tb-btn.on, .topbar .tb-btn.on:hover:not(:disabled) {
+  background: none; color: #fff; border-color: #ECE8E1;
+}
+@media (max-width: 760px) {
+  .topbar .switches { display: none; }
+  .topbar .wordmark { height: 18px; width: 157px; }
+  .topbar .game { font-size: 15px; padding-left: 10px; }
+}
+@media (max-width: 420px) { .topbar .game { display: none; } }
+
+/* --- Buttons are the kit's .btn and .btn.ghost ------------------------------ */
+button {
+  font: 500 14.5px Inter, sans-serif; letter-spacing: 0;
+  min-height: 44px; padding: 10px 18px; border-radius: 4px;
+  background: none; color: var(--ink); border: 1px solid var(--btnborder);
+}
+button:hover:not(:disabled) { background: none; border-color: var(--ink); color: var(--ink); }
+button:disabled { opacity: .45; background: none; color: var(--ink); border-color: var(--btnborder); }
+button.primary, button.primary:hover:not(:disabled), button.primary:active:not(:disabled) {
+  background: var(--acc); border-color: var(--acc); color: #fff; box-shadow: none;
+}
+button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+button.primary:disabled { background: var(--acc); color: #fff; opacity: .45; }
+button.danger { color: var(--bad); border-color: var(--bad); }
+button.danger:hover:not(:disabled) { color: var(--bad); border-color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); }
+button.on, .o-chip.on, .o-chip.on:hover:not(:disabled) { background: var(--acc); color: #fff; border-color: var(--acc); }
+.n-go { font-size: 16px; }
+.n-card .split button, .n-card .split button:hover:not(:disabled) { min-height: 32px; padding: 3px 0; }
+input, select { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; color: var(--ink); }
+input:focus, select:focus { border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-soft); }
+
+/* --- Two-way choices: the amp switch ----------------------------------------- */
+.n-switches { display: flex; justify-content: space-around; flex-wrap: wrap; gap: 4px 18px; margin: -4px 0 8px; }
+.n-switches .toggle { font-size: 12px; }
+.n-host .toggle { align-self: flex-start; }
+
+/* --- Readouts: the numbers you watch, as glowing displays -------------------- */
+.readout { line-height: 1.15; }
+.n-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 12px; background: none; }
+.n-strip .n-v.readout { display: block; min-width: 0; width: 100%; font-size: 21px; padding: 8px 12px; margin: 4px 0 3px; }
+.n-strip .markcell { align-items: center; }
+.n-strip .markcell .readout { flex: 1; }
+@media (min-width: 761px) { .n-wrap.has-board .n-strip, .n-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .n-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.n-mark .m.readout { font-size: 52px; letter-spacing: .04em; min-width: 0; padding: 10px 16px; line-height: 1; }
+.n-print .p.readout { font-size: 34px; min-width: 0; padding: 8px 14px; line-height: 1; }
+.n-winner .readout { font-size: 22px; min-width: 0; margin-left: 10px; vertical-align: middle; }
+.flash-up, .flash-down { animation: none; }
+
+/* --- Status lamps ----------------------------------------------------------- */
+.pill, .pill.ready, .pill.late {
+  display: inline-flex; align-items: center; gap: 7px; background: var(--card2); border-color: var(--border);
+  color: var(--ink); border-radius: 3px; font-size: 12.5px;
+}
+.n-cta .who .led { margin-right: 10px; }
+
+/* --- Cards and labels ------------------------------------------------------- */
+.n-act, .panel, .o-table, .n-die, .n-expiry, .n-preview, .n-outcome { border-radius: 6px; }
+.n-act, .n-act.done, .n-act.plain { background: var(--card); border-color: var(--border); box-shadow: none; }
+.n-cta, .banner { background: var(--acc-soft); border: 1px solid var(--acc); color: var(--ink); }
+.n-cta .s { color: var(--ink); }
+.banner.wait { background: var(--card); border-color: var(--border); color: var(--muted); }
+.n-lab, .n-rule, th, .ladder .label, .n-die-cap, .o-cap, label.field > span {
+  font-family: 'JetBrains Mono', monospace; font-weight: 500; letter-spacing: .12em; color: var(--muted);
+}
+.n-rule span:last-child { color: var(--faint); }
+.dim { color: var(--muted); }
+a { color: var(--ink); }
+a:hover { color: var(--acc); }
+.n-step.print { background: var(--acc-soft); border-color: var(--acc); box-shadow: none; }
+
+/* The home and join screens use the kit's card. */
+.home .brand .logo { font-weight: 300; color: var(--ink); }
+.home .brand .by { color: var(--muted); }
+.panel { background: var(--card); border-color: var(--border); }
+.panel > header { background: none; color: var(--ink); }
+/* A readout always glows the kit's amber, whatever the surrounding text colour. */
+.n-mark .m.readout, .n-print .p.readout, .n-strip .n-v.readout, .n-winner .readout { color: #ffd27a; }

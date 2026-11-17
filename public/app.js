@@ -4,7 +4,39 @@
    No framework, no build. State arrives, the screen is redrawn.
    =========================================================================== */
 
+import { WORDMARK } from './mm/wordmark.js';
+
 const app = document.getElementById('app');
+
+/**
+ * Where the game lives. Everything is resolved against the folder app.js was
+ * served from, so the same files run at the root of their own domain or at a
+ * sub-path such as /games/market-maker on moontowermoney.com. A host that puts
+ * the API somewhere else says so with <meta name="market-maker-api">.
+ */
+const BASE = new URL('./', import.meta.url).pathname;
+const API = document.querySelector('meta[name="market-maker-api"]')?.content || `${BASE}api/game`;
+const at = (path = '') => `${BASE}${path}`;
+
+/**
+ * Theme and mode, shared with moontowermoney.com through localStorage
+ * (mm.theme "dark"/"light", mm.mode "bear"/"bull", stored as JSON). The inline
+ * script in index.html applies them before first paint; this keeps the game in
+ * step when they change here or in another tab on the site.
+ */
+const themeStore = {
+  get(k, d) { try { const v = localStorage.getItem(`mm.${k}`); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(`mm.${k}`, JSON.stringify(v)); } catch { /* storage off */ } },
+};
+function applyTheme() {
+  const h = document.documentElement;
+  h.classList.remove('th-dark', 'th-light', 'bear', 'bull');
+  h.classList.add(themeStore.get('theme', 'dark') === 'light' ? 'th-light' : 'th-dark',
+    themeStore.get('mode', 'bear') === 'bull' ? 'bull' : 'bear');
+}
+window.addEventListener('storage', (e) => {
+  if (e.key === 'mm.theme' || e.key === 'mm.mode') { applyTheme(); render(); }
+});
 
 const S = {
   role: null,        // 'player' | 'dashboard' | 'host'
@@ -120,8 +152,9 @@ const PHASE_LABEL = {
  * the name does the rest.
  */
 const PLAYER_COLORS = [
-  '#838CFF', '#5B9DFF', '#A98BFF', '#C9CDFF', '#4A5BD8', '#8FB8FF',
-  '#7A5CE0', '#D6C2FF', '#3F7BE0', '#B3A0F0', '#6F7DB8', '#E0E4FF',
+  'var(--gold)', 'var(--text2)', 'color-mix(in srgb, var(--gold) 55%, var(--bg))', 'var(--muted)',
+  'color-mix(in srgb, var(--gold) 60%, var(--ink))', 'var(--faint)', 'color-mix(in srgb, var(--gold) 35%, var(--muted))', 'var(--ink)',
+  'color-mix(in srgb, var(--gold) 75%, var(--bg))', 'var(--text3)', 'color-mix(in srgb, var(--gold) 45%, var(--faint))', 'var(--bar)',
 ];
 const seatColor = (seat) => PLAYER_COLORS[((seat ?? 1) - 1) % PLAYER_COLORS.length];
 const colorOfName = (st, name) => {
@@ -236,7 +269,7 @@ const net = {
     try {
       const qs = new URLSearchParams({ code: S.code });
       if (this.token) qs.set('token', this.token);
-      const res = await fetch(`/api/game?${qs}`, { cache: 'no-store' });
+      const res = await fetch(`${API}?${qs}`, { cache: 'no-store' });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
       // Connected before the fold, not after: apply() renders, and an unchanged
@@ -260,7 +293,7 @@ const net = {
   async send(action, extra = {}) {
     try {
       S.error = null;
-      const res = await fetch('/api/game', {
+      const res = await fetch(API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, code: S.code, token: this.token, ...extra }),
@@ -442,19 +475,44 @@ function topbar(extra = '') {
   // Off a table there is nothing to be connected to, so the status says nothing
   // rather than crying reconnecting at the front door.
   const conn = !S.code ? ''
-    : S.connected ? '<span class="chip live">Live</span>'
-    : '<span class="chip off">Reconnecting</span>';
+    : S.connected ? '<span class="conn"><span class="led on"></span>Live</span>'
+    : '<span class="conn"><span class="led half"></span>Reconnecting</span>';
+  const dark = themeStore.get('theme', 'dark') !== 'light';
+  const bull = themeStore.get('mode', 'bear') === 'bull';
   const round = st && st.round > 0 ? `R${st.round}/${st.maxRounds}` : '';
   return `
     <div class="topbar">
-      <span class="brand">Market Maker</span><span class="by">by moontower</span>
+      <a class="brandmark" href="https://moontowermoney.com" aria-label="Moontower Money home">${WORDMARK}</a>
+      <span class="game">Market Maker</span>
       ${S.code ? `<span class="chip">${esc(S.code)}</span>` : ''}
       ${round ? `<span>${esc(round)}</span>` : ''}
       <span class="phase">${esc(st ? PHASE_LABEL[st.phase] : '')}</span>
       ${extra}
       <span class="spacer"></span>
       ${conn}
+      <span class="switches">
+        ${ampSwitch('swTheme', 'Dark', 'Light', !dark, 'Switch between dark and light')}
+        ${ampSwitch('swMode', 'Bear', 'Bull', bull, 'Switch between bear and bull')}
+      </span>
     </div>`;
+}
+
+/**
+ * The kit's amp bat-handle switch, for any two-way choice. `right` is the
+ * thrown position.
+ */
+function ampSwitch(id, left, right, thrown, label, led = false) {
+  return `<button class="toggle" id="${id}" role="switch" aria-checked="${thrown}" aria-label="${esc(label)}">
+    <span class="lbl ${thrown ? '' : 'on'}">${left}</span><span class="sw"><i></i></span>
+    <span class="lbl ${thrown ? 'on' : ''}">${right}</span>${led ? '<span class="led"></span>' : ''}</button>`;
+}
+
+/** The theme and mode switches in the bar, wired once per redraw. */
+function wireSwitches() {
+  const t = document.getElementById('swTheme');
+  if (t) t.onclick = () => { themeStore.set('theme', themeStore.get('theme', 'dark') === 'light' ? 'dark' : 'light'); applyTheme(); render(); };
+  const m = document.getElementById('swMode');
+  if (m) m.onclick = () => { themeStore.set('mode', themeStore.get('mode', 'bear') === 'bull' ? 'bear' : 'bull'); applyTheme(); render(); };
 }
 
 function alerts() {
@@ -498,10 +556,10 @@ function sparkline(values, w = 52, h = 20) {
 
   return `
     <svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
-      <path d="${line} L${w} ${h} L0 ${h} Z" fill="rgba(131,140,255,.13)"/>
-      <path d="${line}" fill="none" stroke="#838CFF" stroke-width="1.5"
+      <path d="${line} L${w} ${h} L0 ${h} Z" style="fill:var(--acc-soft)"/>
+      <path d="${line}" fill="none" style="stroke:var(--acc)" stroke-width="1.5"
             stroke-linejoin="round" stroke-linecap="round"/>
-      <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="${(h / 9).toFixed(1)}" fill="#838CFF"/>
+      <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="${(h / 9).toFixed(1)}" style="fill:var(--acc)"/>
     </svg>`;
 }
 
@@ -684,7 +742,7 @@ function waitingPills(st, list) {
   if (!st.standings.length) return '<span class="dim">No players seated</span>';
   return `<div class="waiting">${st.standings.map((p) => {
     const late = list.includes(p.name);
-    return `<span class="pill ${late ? 'late' : 'ready'}">${late ? '·' : '✓'} ${who(st, p.name)}</span>`;
+    return `<span class="pill ${late ? 'late' : 'ready'}"><span class="led ${late ? 'half' : 'on'}"></span>${esc(p.name)}</span>`;
   }).join('')}</div>`;
 }
 
@@ -765,8 +823,8 @@ function tape(st) {
 function howToPlay(pdf = false) {
   return `
     <div class="howto">
-      <a href="/how-to-play.html" target="_blank" rel="noopener">How to play</a>
-      ${pdf ? '<span class="sep">·</span><a href="/how-to-play.pdf" target="_blank" rel="noopener">PDF</a>' : ''}
+      <a href="${at('how-to-play.html')}" target="_blank" rel="noopener">How to play</a>
+      ${pdf ? `<span class="sep">·</span><a href="${at('how-to-play.pdf')}" target="_blank" rel="noopener">PDF</a>` : ''}
     </div>`;
 }
 
@@ -792,7 +850,7 @@ function renderHome() {
                      autocapitalize="characters" placeholder="————"
                      value="${esc(ui.joinCode)}">
             </label>
-            <button class="primary wide lg" id="joinBtn">Enter</button>
+            <button class="btn primary wide lg" id="joinBtn">Enter</button>
           </div>
         </div>
         <div class="panel ghost">
@@ -817,14 +875,14 @@ function renderHome() {
 
   const go = () => {
     if (ui.joinCode.length !== 4) { S.error = 'Room codes are four characters'; return render(); }
-    location.href = `/${ui.joinCode}`;
+    location.href = at(ui.joinCode);
   };
   document.getElementById('joinBtn').onclick = go;
 
   document.getElementById('createBtn').onclick = async () => {
     ui.busy = true; render();
     try {
-      const res = await fetch('/api/game', {
+      const res = await fetch(API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'create' }),
@@ -832,7 +890,7 @@ function renderHome() {
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? 'Could not open a table');
       store.setHostToken(body.code, body.hostToken);
-      location.href = `/${body.code}#host`;
+      location.href = `${at(body.code)}#host`;
     } catch (err) {
       S.error = err.message;
       ui.busy = false;
@@ -861,11 +919,11 @@ function renderJoin() {
             <span>Trader name</span>
             <input id="name" maxlength="20" autocomplete="off" placeholder="KRIS" value="${esc(ui.name)}">
           </label>
-          <button class="primary wide lg" id="sit">Sit down</button>
+          <button class="btn primary wide lg" id="sit">Sit down</button>
         </div>
       </div>
       <div class="row" style="margin-top:8px;justify-content:center">
-        <a href="/${esc(S.code)}#dashboard" class="dim">Open the dashboard instead</a>
+        <a href="${at(esc(S.code))}#dashboard" class="dim">Open the dashboard instead</a>
       </div>
       ${howToPlay()}
     </div>`;
@@ -958,12 +1016,10 @@ function wirePlayer() {
     qty.onkeydown = (e) => { if (e.key === 'Enter') act.submitOrder(); };
   }
 
-  document.querySelectorAll('[data-side]').forEach((b) => {
-    b.onclick = () => act.setSide(b.dataset.side);
-  });
-  document.querySelectorAll('[data-otype]').forEach((b) => {
-    b.onclick = () => act.setType(b.dataset.otype);
-  });
+  const side = document.getElementById('sideSwitch');
+  if (side) side.onclick = () => act.setSide(ui.side === 'BUY' ? 'SELL' : 'BUY');
+  const type = document.getElementById('typeSwitch');
+  if (type) type.onclick = () => act.setType(ui.orderType === 'MARKET' ? 'LIMIT' : 'MARKET');
   document.querySelectorAll('[data-card]').forEach((b) => {
     b.onclick = () => act.bumpCard(b.dataset.card, Number(b.dataset.delta));
   });
@@ -1002,8 +1058,7 @@ function wireHost(st, joinUrl) {
     }
     setTimeout(act.start, 60);   // let the config land before the deal
   });
-  on('cfgOptionsOn', () => act.config({ options: true }));
-  on('cfgOptionsOff', () => act.config({ options: false }));
+  on('cfgOptions', () => act.config({ options: !st.options }));
 
   document.querySelectorAll('[data-expiry]').forEach((b) => {
     b.onclick = () => {
@@ -1030,9 +1085,9 @@ function wireHost(st, joinUrl) {
   on('roll', act.roll);
   on('reset', act.reset);
   on('copyJoin', () => act.copy(joinUrl, 'Join link'));
-  on('openDash', () => window.open(`/${st.code}#dashboard`, '_blank'));
+  on('openDash', () => window.open(`${at(st.code)}#dashboard`, '_blank'));
   on('addBot', () => net.send('addBot'));
-  on('addSeat', () => window.open(`/${st.code}?new=1`, '_blank'));
+  on('addSeat', () => window.open(`${at(st.code)}?new=1`, '_blank'));
 
   document.querySelectorAll('[data-kick]').forEach((b) => {
     b.onclick = () => act.kick(b.dataset.kick, b.dataset.name);
@@ -1074,7 +1129,7 @@ function positionStrip(st, me) {
       <div>
         <div class="n-lab">Mark</div>
         <div class="markcell">
-          <div class="n-v ${ui.markFlash ?? ''}">${st.mark}</div>
+          <div class="n-v readout ${ui.markFlash ?? ''}">${st.mark}</div>
           ${sparkline(markPath(st))}
         </div>
         <div class="n-sub ${chg === null ? '' : cls(chg)}">
@@ -1082,17 +1137,17 @@ function positionStrip(st, me) {
       </div>
       <div>
         <div class="n-lab">Position</div>
-        <div class="n-v ${cls(me.shares)}">${signed(me.shares)}</div>
+        <div class="n-v readout">${signed(me.shares)}</div>
         <div class="n-sub">${me.shares > 0 ? 'long' : me.shares < 0 ? 'short' : 'flat'}</div>
       </div>
       <div>
         <div class="n-lab">Avg</div>
-        <div class="n-v">${me.avgPrice === null ? '—' : px(me.avgPrice)}</div>
+        <div class="n-v readout">${me.avgPrice === null ? '—' : px(me.avgPrice)}</div>
         <div class="n-sub">${fills} fill${fills === 1 ? '' : 's'}</div>
       </div>
       <div>
         <div class="n-lab">P/L</div>
-        <div class="n-v ${cls(me.pl)}">${moneyHTML(me.pl)}</div>
+        <div class="n-v readout">${money(me.pl)}</div>
         <div class="n-sub">${rank ? `${ordinal(rank)} of ${st.seated}` : '—'}</div>
       </div>
     </div>`;
@@ -1120,16 +1175,12 @@ function orderTicket(st, me) {
       ${/* One decision, one control: a two-state choice belongs in a single
             track, and the secondary choice is set smaller so it does not
             compete with the primary one. */ ''}
-      <div class="n-seg">
-        <button class="buy ${ui.side === 'BUY' ? 'on' : ''}" data-side="BUY">Buy</button>
-        <button class="sell ${ui.side === 'SELL' ? 'on' : ''}" data-side="SELL">Sell</button>
+      <div class="n-switches">
+        ${ampSwitch('sideSwitch', 'Buy', 'Sell', ui.side === 'SELL', 'Buy or sell')}
+        ${ampSwitch('typeSwitch', 'Market', 'Limit', ui.orderType === 'LIMIT', 'Market or limit order')}
       </div>
       <input id="qty" class="n-qty" inputmode="numeric" autocomplete="off"
              placeholder="0" value="${esc(ui.qty)}" aria-label="Quantity">
-      <div class="n-seg mode">
-        <button class="${ui.orderType === 'MARKET' ? 'on' : ''}" data-otype="MARKET">Market</button>
-        <button class="${ui.orderType === 'LIMIT' ? 'on' : ''}" data-otype="LIMIT">Limit</button>
-      </div>
       ${/* A ledger, not a sentence: labels left, figures right-aligned in a
             column you can read down. */ ''}
       <div class="n-econ">
@@ -1138,7 +1189,7 @@ function orderTicket(st, me) {
         <span class="k">${e.costLabel}</span>
         <span class="val ${e.costClass}">${e.costValue}</span>
       </div>
-      <button class="primary n-go" id="submitOrder">Confirm</button>
+      <button class="btn primary n-go" id="submitOrder">Confirm</button>
       <button id="pass" class="wide n-pass">Pass this round</button>
       <p class="n-note">${e.note}</p>
     </div>`;
@@ -1178,7 +1229,7 @@ function cardTicket(st, me) {
         }).join('')}
       </div>
       ${cardPreview(st)}
-      <button class="primary n-go" id="submitCards">Confirm cards</button>
+      <button class="btn primary n-go" id="submitCards">Confirm cards</button>
       <p class="n-note">↑↓ push the trend die, ×/+ the magnitude die. Three net cards
         decides the direction outright; a fourth buys nothing. Spent either way.</p>
     </div>`;
@@ -1232,7 +1283,7 @@ function cardPreview(st) {
 function callToAction(label, right, mine) {
   return mine
     ? `<div class="n-cta">
-         <span class="who"><i class="dot"></i>${label}</span>
+         <span class="who"><span class="led on"></span>${label}</span>
          <span class="s">${right}</span>
        </div>`
     : `<div class="n-rule wait"><span>${label}</span><span>${right}</span></div>`;
@@ -1467,10 +1518,10 @@ const houseFlag = (o) => (o.side
  */
 function heat(order, max) {
   if (!order) return '';
-  if (order.side === null) return ' style="background:rgba(88,99,248,.10)"';
-  const share = order.qty === null ? 0.18 : 0.10 + 0.42 * Math.min(1, order.qty / max);
-  const rgb = order.side === 'BUY' ? '53,208,127' : '255,94,91';
-  return ` style="background:rgba(${rgb},${share.toFixed(2)})"`;
+  if (order.side === null) return ' style="background:var(--acc-soft)"';
+  const share = order.qty === null ? 18 : 10 + 42 * Math.min(1, order.qty / max);
+  const v = order.side === 'BUY' ? '--good' : '--bad';
+  return ` style="background:color-mix(in srgb, var(${v}) ${share.toFixed(0)}%, transparent)"`;
 }
 
 /** The house's order on a contract: a question mark until its gate closes. */
@@ -1645,7 +1696,7 @@ function quoteTicket(st, me) {
           <span class="down">your ask</span><span>ask size</span>
         </div>
         ${rows}` : '<p class="n-note">No orders on this expiry.</p>'}
-      <button class="primary n-go" id="submitQuotes">Confirm markets</button>
+      <button class="btn primary n-go" id="submitQuotes">Confirm markets</button>
       <button id="passQuotes" class="wide n-pass">Pass this expiry</button>
       <p class="n-note">Where the side is hidden you are making a market, not filling
         an order — which way the house is going is settled when the gate closes. Size is
@@ -1957,7 +2008,7 @@ function renderPlayer() {
     const won = w && w.id === me.id;
     action = `<div class="n-act plain">
       <div class="n-winner ${won ? 'up' : ''}">${won ? 'You win' : esc(w?.name ?? '—')}
-        <span class="${cls(w?.pl ?? 0)}">${w ? moneyHTML(w.pl) : ''}</span></div>
+        <span class="readout">${w ? money(w.pl) : ''}</span></div>
       ${rule('Where your P/L came from', moneyHTML(me.pl))}
       ${recapMine(me)}
       ${rule('The table')}
@@ -2007,7 +2058,7 @@ function renderPlayer() {
       <div class="n-col n-col-book n-secondary">${sections.join('')}</div>
       <div class="n-foot">
         <span class="dim tiny">Seated as ${esc(me.name)}</span>
-        <a class="dim tiny" href="/${esc(st.code)}?new=1">Join as someone else</a>
+        <a class="dim tiny" href="${at(esc(st.code))}?new=1">Join as someone else</a>
       </div>
     </div>`;
 
@@ -2031,8 +2082,8 @@ function qrSvg(text) {
   }
   return `
     <svg class="n-qr" viewBox="-2 -2 ${n + 4} ${n + 4}" role="img" aria-label="QR code for the join link">
-      <rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#F2F4F8"/>
-      <path d="${d}" fill="#06070C"/>
+      <rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#FFFFFF"/>
+      <path d="${d}" fill="#15171A"/>
     </svg>`;
 }
 
@@ -2043,7 +2094,7 @@ function renderDashboard(hostMode = false, fromSeat = false) {
     return;
   }
 
-  const joinUrl = `${location.origin}/${st.code}`;
+  const joinUrl = `${location.origin}${at(st.code)}`;
   const gate = st.phase === 'orders' ? st.awaitingOrders : st.phase === 'cards' ? st.awaitingCards : [];
   const last = st.history[st.history.length - 1];
 
@@ -2114,7 +2165,7 @@ function renderDashboard(hostMode = false, fromSeat = false) {
         <div class="n-mark">
           <div class="n-lab">Mark</div>
           <div class="markcell">
-            <div class="m ${ui.markFlash ?? ''}">${st.mark}</div>
+            <div class="m readout ${ui.markFlash ?? ''}">${st.mark}</div>
             ${sparkline(markPath(st), 132, 46)}
           </div>
           <div class="d ${cls(chg)}">${st.history.length ? signed(chg) : 'opening'}</div>
@@ -2122,7 +2173,7 @@ function renderDashboard(hostMode = false, fromSeat = false) {
         ${ladder(book)}
         <div class="n-print">
           <div class="n-lab">${liveBook ? 'Printed' : 'Last print'}</div>
-          <div class="p">${book?.price ?? '—'}</div>
+          <div class="p readout">${book?.price ?? '—'}</div>
           <div class="dim">round ${st.round || '—'} of ${st.maxRounds}</div>
         </div>
       </div>
@@ -2201,14 +2252,11 @@ function renderDashboard(hostMode = false, fromSeat = false) {
                       has to be readable without pressing anything. */ ''}
                 <div>
                   <span class="n-lab">Options</span>
-                  <div class="n-seg mode o-toggle">
-                    <button id="cfgOptionsOff" class="${st.options ? '' : 'on'}">Future only</button>
-                    <button id="cfgOptionsOn" class="${st.options ? 'on' : ''}">Options</button>
-                  </div>
+                  ${ampSwitch('cfgOptions', 'Future only', 'Options', !!st.options, 'Future only or with options', true)}
                 </div>
                 ${st.options ? expiryPicker(st) : `
                   <p class="n-note">The futures game, exactly as it plays today.</p>`}
-                <button class="primary n-go" id="start" ${st.seated < 1 ? 'disabled' : ''}>
+                <button class="btn primary n-go" id="start" ${st.seated < 1 ? 'disabled' : ''}>
                   ${st.seated < 1 ? 'Waiting for players' : `Open the market (${st.seated} seated)`}
                 </button>
                 <button class="wide" id="addBot" ${st.seated >= 10 ? 'disabled' : ''}>Add a bot</button>
@@ -2220,7 +2268,7 @@ function renderDashboard(hostMode = false, fromSeat = false) {
                   ? `${esc(gate.join(', '))} ${gate.length === 1 ? 'has' : 'have'} not confirmed and will sit this one out — ${st.phase === 'orders' ? 'no trade' : st.phase === 'cards' ? 'cards stay in hand' : 'quotes do not clear'}.`
                   : 'Everyone is in; the gate is about to trip on its own.'}</p>` : ''}
               ${st.phase === 'rolling' ? `
-                <button class="primary n-go" id="roll" ${ui.rolling ? 'disabled' : ''}>
+                <button class="btn primary n-go" id="roll" ${ui.rolling ? 'disabled' : ''}>
                   ${ui.rolling ? 'Rolling…' : `Roll ${st.dieLabel ?? ''} (${st.rollStep + 1}/4)`}
                 </button>` : ''}
               ${st.phase === 'complete' ? '<div class="banner">Market closed</div>' : ''}
@@ -2274,6 +2322,8 @@ function render() {
   else if (S.role === 'dashboard') renderDashboard(false);
   else renderJoin();
 
+  wireSwitches();
+
   if (id) {
     const el = document.getElementById(id);
     if (el) {
@@ -2286,7 +2336,8 @@ function render() {
 }
 
 function route() {
-  const path = location.pathname.replace(/^\/+|\/+$/g, '').toUpperCase();
+  const rel = location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length) : location.pathname;
+  const path = rel.replace(/^\/+|\/+$/g, '').toUpperCase();
   const hash = location.hash.replace('#', '');
 
   if (!/^[A-Z0-9]{4}$/.test(path)) {
@@ -2323,7 +2374,7 @@ function route() {
   // somebody else mid-game.
   if (new URLSearchParams(location.search).has('new')) {
     store.forgetSeatInThisTab(path);
-    history.replaceState(null, '', `/${path}`);   // so a reload does not re-prompt
+    history.replaceState(null, '', at(path));   // so a reload does not re-prompt
     S.role = null;
     return render();
   }

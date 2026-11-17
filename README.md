@@ -215,11 +215,42 @@ server/
   store.js       Redis over the Upstash REST API, memory when unconfigured
   index.js       local dev server: static files + the same handler
 public/
-  index.html     shell
+  index.html     shell, with the site's inline theme script
   app.js         all three surfaces, polling transport
-  style.css      Moontower indigo on near-black
-  fonts/         Inter, JetBrains Mono and Lexend, self-hosted variable woff2
+  style.css      the game's layout, every colour a Moontower Money kit variable
+  mm/            the Moontower Money kit, copied from the site (see below)
+  fonts/         the kit's self-hosted fonts: Lexend, Inter, JetBrains Mono, Orbitron
+  vendor/        qrcode-generator (MIT), for the join code on the wall
 ```
+
+## Look and feel
+
+The game wears the Moontower Money site's kit, copied from
+`Kris-SF/crash-course` (branch `staging`): `public/mm/mm.css` and
+`public/mm/wordmark.js`, plus the fonts it names. The only edit to the copy is
+that its font URLs are relative (`../fonts/`), so it works at any path.
+
+- **Two switches on `<html>`.** `th-dark` (Graphite) or `th-light` (Paper
+  white), and `bear` (oxblood) or `bull` (emerald). Mode sets `--acc`.
+  `style.css` never names a colour: every one is a kit variable (`--bg`,
+  `--card`, `--ink`, `--muted`, `--acc`, `--gold`, `--border`, `--good`,
+  `--bad`, …), so both switches restyle the whole game.
+- **The visitor's choice carries over.** `index.html` has the site's inline
+  `<head>` script, which reads `mm.theme` and `mm.mode` from localStorage before
+  first paint. The switches in the game's bar write the same keys, and a change
+  in another tab on the site is picked up live.
+- **Kit components.** The bar is a slim `.band` with the A1 wordmark linking to
+  moontowermoney.com. The game uses `.btn` / `.btn.ghost` for buttons and
+  `.readout` (Orbitron) for the mark, position, average, P/L and print. It uses
+  the amp `.toggle` for buy/sell, market/limit, futures-only/options and the
+  theme and mode, and `.led` lamps for who has confirmed and for the connection.
+- **Colour rules.** Gold is for highlights only: a BIG move, time value, and the
+  players' seat colours. Gain and loss are `--good` and `--bad`. There is no
+  pink and no cyan.
+
+When the kit changes on the site, copy `mm.css` and `wordmark.js` over again
+and re-apply the relative font URLs. If the game moves onto the site, delete
+`public/mm/` and point `index.html` at the site's `/mm/mm.css` instead.
 
 Zero runtime dependencies. `engine.js` is pure — no state, no I/O — so it can be
 lifted out and reused as-is.
@@ -256,6 +287,44 @@ Without it the app still boots, but every screen shows a warning: consecutive
 requests can land on different instances holding different games, and tables will
 appear to vanish. State carries a twelve-hour TTL, so abandoned tables clean
 themselves up.
+
+### Hosting it on moontowermoney.com
+
+Everything the browser loads is relative to the folder `app.js` is served from.
+The same files therefore run at the root of their own domain or at a sub-path
+such as `/games/market-maker`. Room links, the QR code and the API all follow
+that folder. To move the game into the `crash-course` repo:
+
+1. **Static files.** Copy `public/` to `public/games/market-maker/` in the site.
+   There is no build step. That folder is the whole front end. Leave out
+   `mm/` and `fonts/` if you point `index.html` at the site's own `/mm/mm.css`;
+   the site already serves those fonts.
+2. **The room path.** A room is `/games/market-maker/ABCD`, and it has to serve
+   the game's `index.html`. Add this to the site's `vercel.json` rewrites:
+   `{ "source": "/games/market-maker/:code([A-Za-z0-9]{4})", "destination": "/games/market-maker/index.html" }`.
+   The site's existing `/:code` redirect only matches top-level paths, so it does
+   not catch these.
+3. **The API.** The client calls `<folder>/api/game`, so by default
+   `/games/market-maker/api/game`. The site already has an `api/game.js` and a
+   `server/` folder of its own, so do not copy over them:
+   - copy this repo's `server/` (minus the tests) to `server/market-maker/`;
+   - copy `api/game.js` to `api/market-maker.js`, changing its import to
+     `../server/market-maker/handler.js`;
+   - either add a rewrite
+     `{ "source": "/games/market-maker/api/game", "destination": "/api/market-maker" }`,
+     or put `<meta name="market-maker-api" content="/api/market-maker">` in the
+     game's `index.html`. The client reads that tag first.
+4. **Storage.** The site's existing Upstash Redis works as it is. The game reads
+   the same variables (`KV_REST_API_URL` / `KV_REST_API_TOKEN`, or the
+   `UPSTASH_REDIS_REST_*` pair). Its keys are `mooncoin:game:*` and
+   `mooncoin:lock:*`, which do not collide with the site's `crashcourse:*`. No
+   other environment variables are needed.
+5. **Caching.** The site already sends `no-store` for `/api/*`, which covers
+   `/api/market-maker`. With the rewrite in step 3, also give
+   `/games/market-maker/api/(.*)` a `no-store` header, because polled state
+   must never be cached.
+
+Node 20+, no runtime dependencies, and no build.
 
 It also runs anywhere with Node 20+ — `PORT=8080 npm start` — where the in-process
 fallback is perfectly correct, because there is only ever one process.
